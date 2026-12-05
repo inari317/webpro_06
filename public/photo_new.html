@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>写真のメモを追加する</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2>写真のメモを追加する</h2>
+  <form action="/photo" method="POST">
+    <table>
+      <tr><th>項目</th><th>データ</th></tr>
+      <tr><td><label for="title">タイトル</label></td><td><input type="text" name="title" id="title" required></td></tr>
+      <tr><td><label for="place">場所</label></td><td><input type="text" name="place" id="place" required></td></tr>
+      <tr><td><label for="date">撮った日</label></td><td><input type="date" name="date" id="date" required></td></tr>
+      <tr><td><label for="fvalue">F値</label></td><td><input type="number" name="fvalue" id="fvalue" step="0.1" min="0.7" required></td></tr>
+      <tr><td><label for="shutter">シャッタースピード</label></td><td><input type="text" name="shutter" id="shutter" required> <span class="note">例：1/250</span></td></tr>
+      <tr><td><label for="iso">ISO感度</label></td><td><input type="number" name="iso" id="iso" min="50" required></td></tr>
+      <tr><td><label for="comment">コメント</label></td><td><textarea name="comment" id="comment" rows="3"></textarea></td></tr>
+    </table>
+    <input type="submit" value="登録">
+  </form>
+  <a href="/photo">一覧に戻る</a>
+</body>
+</html>

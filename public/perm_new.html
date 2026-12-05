@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>パーマを記録する</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2>パーマを記録する</h2>
+  <form action="/perm" method="POST">
+    <table>
+      <tr><th>項目</th><th>データ</th></tr>
+      <tr><td><label for="date">かけた日</label></td><td><input type="date" name="date" id="date" required></td></tr>
+      <tr><td><label for="salon">美容室</label></td><td><input type="text" name="salon" id="salon" required></td></tr>
+      <tr><td><label for="style">パーマの種類</label></td><td><input type="text" name="style" id="style" required></td></tr>
+      <tr><td><label for="price">料金（円）</label></td><td><input type="number" name="price" id="price" min="0" required></td></tr>
+      <tr><td><label for="days">もった日数</label></td><td><input type="number" name="days" id="days" min="0" value="0"> <span class="note">かけたばかりなら0のまま</span></td></tr>
+      <tr><td><label for="rating">満足度（1〜5）</label></td><td><input type="number" name="rating" id="rating" min="1" max="5" required></td></tr>
+    </table>
+    <input type="submit" value="登録">
+  </form>
+  <a href="/perm">一覧に戻る</a>
+</body>
+</html>

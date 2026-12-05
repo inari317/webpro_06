@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>削除の確認</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2>この記録を削除しますか？</h2>
+  <table>
+    <tr><th>項目</th><th>データ</th></tr>
+    <tr><td>かけた日</td><td><%= data.date %></td></tr>
+    <tr><td>美容室</td><td><%= data.salon %></td></tr>
+    <tr><td>パーマの種類</td><td><%= data.style %></td></tr>
+  </table>
+  <form action="/perm/delete/<%= id %>" method="POST">
+    <input type="submit" value="削除する" class="danger">
+  </form>
+  <a href="/perm/<%= id %>">削除しないで戻る</a>
+</body>
+</html>

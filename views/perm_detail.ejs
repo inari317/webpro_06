@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title><%= data.date %>のパーマ</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2><%= data.date %>のパーマ</h2>
+  <table>
+    <tr><th>項目</th><th>データ</th></tr>
+    <tr><td>ID</td><td><%= data.id %></td></tr>
+    <tr><td>かけた日</td><td><%= data.date %></td></tr>
+    <tr><td>美容室</td><td><%= data.salon %></td></tr>
+    <tr><td>パーマの種類</td><td><%= data.style %></td></tr>
+    <tr><td>料金</td><td><%= data.price %>円</td></tr>
+    <tr><td>もった日数</td><td><% if( data.days > 0 ) { %><%= data.days %>日<% } else { %>まだ分からない<% } %></td></tr>
+    <tr><td>満足度</td><td><%= data.rating %> / 5</td></tr>
+  </table>
+  <div class="menu">
+    <a href="/perm/edit/<%= id %>">編集</a>
+    <a href="/perm/delete/<%= id %>" class="danger">削除</a>
+    <a href="/perm">一覧に戻る</a>
+  </div>
+</body>
+</html>

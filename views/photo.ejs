@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>写真の撮影メモ帳</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2>写真の撮影メモ帳</h2>
+  <table>
+    <tr><th>ID</th><th>タイトル</th><th>撮った日</th><th>場所</th></tr>
+    <% let number = 0 %>
+    <% for( let row of data ) { %>
+      <tr><td><%= row.id %></td>
+      <td><a href="/photo/<%= number %>"><%= row.title %></a></td>
+      <td><%= row.date %></td>
+      <td><%= row.place %></td></tr>
+      <% number += 1 %>
+    <% } %>
+  </table>
+  <div class="menu">
+    <a href="/photo/create">写真のメモを追加する</a>
+    <a href="/">トップに戻る</a>
+  </div>
+</body>
+</html>

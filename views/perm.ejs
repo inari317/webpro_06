@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>パーマ記録</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2>パーマ記録</h2>
+  <p class="note">かけた日が新しい順．パーマがもった日数の平均：<%= average %>日</p>
+  <table>
+    <tr><th>ID</th><th>かけた日</th><th>パーマの種類</th><th>美容室</th><th>満足度</th></tr>
+    <% for( let item of list ) { %>
+      <tr><td><%= item.row.id %></td>
+      <td><%= item.row.date %></td>
+      <td><a href="/perm/<%= item.number %>"><%= item.row.style %></a></td>
+      <td><%= item.row.salon %></td>
+      <td><%= item.row.rating %> / 5</td></tr>
+    <% } %>
+  </table>
+  <div class="menu">
+    <a href="/perm/create">パーマを記録する</a>
+    <a href="/">トップに戻る</a>
+  </div>
+</body>
+</html>

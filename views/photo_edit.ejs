@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title><%= data.title %>の編集</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2><%= data.title %>の編集</h2>
+  <form action="/photo/update/<%= id %>" method="POST">
+    <table>
+      <tr><th>項目</th><th>データ</th></tr>
+      <tr><td>ID</td><td><%= data.id %></td></tr>
+      <tr><td><label for="title">タイトル</label></td><td><input type="text" name="title" id="title" value="<%= data.title %>" required></td></tr>
+      <tr><td><label for="place">場所</label></td><td><input type="text" name="place" id="place" value="<%= data.place %>" required></td></tr>
+      <tr><td><label for="date">撮った日</label></td><td><input type="date" name="date" id="date" value="<%= data.date %>" required></td></tr>
+      <tr><td><label for="fvalue">F値</label></td><td><input type="number" name="fvalue" id="fvalue" step="0.1" min="0.7" value="<%= data.fvalue %>" required></td></tr>
+      <tr><td><label for="shutter">シャッタースピード</label></td><td><input type="text" name="shutter" id="shutter" value="<%= data.shutter %>" required> <span class="note">例：1/250</span></td></tr>
+      <tr><td><label for="iso">ISO感度</label></td><td><input type="number" name="iso" id="iso" min="50" value="<%= data.iso %>" required></td></tr>
+      <tr><td><label for="comment">コメント</label></td><td><textarea name="comment" id="comment" rows="3"><%= data.comment %></textarea></td></tr>
+    </table>
+    <input type="submit" value="保存">
+  </form>
+  <a href="/photo/<%= id %>">保存せずに戻る</a>
+</body>
+</html>

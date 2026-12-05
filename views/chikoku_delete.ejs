@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>削除の確認</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2>この記録を削除しますか？</h2>
+  <table>
+    <tr><th>項目</th><th>データ</th></tr>
+    <tr><td>名前</td><td><%= data.name %></td></tr>
+    <tr><td>日付</td><td><%= data.date %></td></tr>
+    <tr><td>授業</td><td><%= data.subject %></td></tr>
+    <tr><td>遅れた時間</td><td><%= data.minutes %>分</td></tr>
+  </table>
+  <form action="/chikoku/delete/<%= id %>" method="POST">
+    <input type="submit" value="削除する" class="danger">
+  </form>
+  <a href="/chikoku/<%= id %>">削除しないで戻る</a>
+</body>
+</html>

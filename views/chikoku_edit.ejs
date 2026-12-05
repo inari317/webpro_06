@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title><%= data.name %>の遅刻の編集</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2><%= data.name %>の遅刻（<%= data.date %>）の編集</h2>
+  <form action="/chikoku/update/<%= id %>" method="POST">
+    <table>
+      <tr><th>項目</th><th>データ</th></tr>
+      <tr><td>ID</td><td><%= data.id %></td></tr>
+      <tr><td><label for="name">名前</label></td><td><input type="text" name="name" id="name" value="<%= data.name %>" required></td></tr>
+      <tr><td><label for="date">日付</label></td><td><input type="date" name="date" id="date" value="<%= data.date %>" required></td></tr>
+      <tr><td><label for="subject">授業</label></td><td><input type="text" name="subject" id="subject" value="<%= data.subject %>" required></td></tr>
+      <tr><td><label for="minutes">遅れた時間（分）</label></td><td><input type="number" name="minutes" id="minutes" min="1" value="<%= data.minutes %>" required></td></tr>
+      <tr><td><label for="excuse">言い訳</label></td><td><input type="text" name="excuse" id="excuse" value="<%= data.excuse %>"></td></tr>
+    </table>
+    <input type="submit" value="保存">
+  </form>
+  <a href="/chikoku/<%= id %>">保存せずに戻る</a>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title><%= data.date %>のパーマの編集</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2><%= data.date %>のパーマの編集</h2>
+  <form action="/perm/update/<%= id %>" method="POST">
+    <table>
+      <tr><th>項目</th><th>データ</th></tr>
+      <tr><td>ID</td><td><%= data.id %></td></tr>
+      <tr><td><label for="date">かけた日</label></td><td><input type="date" name="date" id="date" value="<%= data.date %>" required></td></tr>
+      <tr><td><label for="salon">美容室</label></td><td><input type="text" name="salon" id="salon" value="<%= data.salon %>" required></td></tr>
+      <tr><td><label for="style">パーマの種類</label></td><td><input type="text" name="style" id="style" value="<%= data.style %>" required></td></tr>
+      <tr><td><label for="price">料金（円）</label></td><td><input type="number" name="price" id="price" min="0" value="<%= data.price %>" required></td></tr>
+      <tr><td><label for="days">もった日数</label></td><td><input type="number" name="days" id="days" min="0" value="<%= data.days %>"> <span class="note">分からなければ0</span></td></tr>
+      <tr><td><label for="rating">満足度（1〜5）</label></td><td><input type="number" name="rating" id="rating" min="1" max="5" value="<%= data.rating %>" required></td></tr>
+    </table>
+    <input type="submit" value="保存">
+  </form>
+  <a href="/perm/<%= id %>">保存せずに戻る</a>
+</body>
+</html>

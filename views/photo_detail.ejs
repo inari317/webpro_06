@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title><%= data.title %></title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2><%= data.title %></h2>
+  <table>
+    <tr><th>項目</th><th>データ</th></tr>
+    <tr><td>ID</td><td><%= data.id %></td></tr>
+    <tr><td>タイトル</td><td><%= data.title %></td></tr>
+    <tr><td>場所</td><td><%= data.place %></td></tr>
+    <tr><td>撮った日</td><td><%= data.date %></td></tr>
+    <tr><td>F値</td><td>F<%= data.fvalue %></td></tr>
+    <tr><td>シャッタースピード</td><td><%= data.shutter %>秒</td></tr>
+    <tr><td>ISO感度</td><td>ISO <%= data.iso %></td></tr>
+    <tr><td>コメント</td><td><%= data.comment %></td></tr>
+  </table>
+  <div class="menu">
+    <a href="/photo/edit/<%= id %>">編集</a>
+    <a href="/photo/delete/<%= id %>" class="danger">削除</a>
+    <a href="/photo">一覧に戻る</a>
+  </div>
+</body>
+</html>

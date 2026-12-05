@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>友達の遅刻ランキング</title>
+  <link rel="stylesheet" href="/public/report.css">
+</head>
+<body>
+  <h2>友達の遅刻ランキング</h2>
+  <p class="note">遅れた時間の合計が多い順</p>
+  <table>
+    <tr><th>順位</th><th>名前</th><th>遅刻回数</th><th>合計（分）</th></tr>
+    <% let rank = 1 %>
+    <% for( let row of ranking ) { %>
+      <tr><td><%= rank %>位</td>
+      <td><%= row.name %></td>
+      <td><%= row.count %>回</td>
+      <td><%= row.minutes %>分</td></tr>
+      <% rank += 1 %>
+    <% } %>
+  </table>
+
+  <h2>遅刻の記録</h2>
+  <table>
+    <tr><th>ID</th><th>日付</th><th>名前</th><th>授業</th></tr>
+    <% let number = 0 %>
+    <% for( let row of data ) { %>
+      <tr><td><%= row.id %></td>
+      <td><%= row.date %></td>
+      <td><a href="/chikoku/<%= number %>"><%= row.name %></a></td>
+      <td><%= row.subject %></td></tr>
+      <% number += 1 %>
+    <% } %>
+  </table>
+  <div class="menu">
+    <a href="/chikoku/create">遅刻を記録する</a>
+    <a href="/">トップに戻る</a>
+  </div>
+</body>
+</html>
