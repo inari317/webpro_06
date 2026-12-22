@@ -23,6 +23,14 @@ function notFound( res, back ) {
   res.status(404).render('notfound', { back: back });
 }
 
+// URLの番号パラメータが配列の有効な添字（0以上の10進整数かつ範囲内）か確かめる
+function parseIndex( value, list ) {
+  if( typeof value !== "string" || !/^\d+$/.test( value ) ) return null;
+  const index = Number( value );
+  if( !Number.isSafeInteger( index ) || index < 0 || index >= list.length ) return null;
+  return index;
+}
+
 // 新しいIDを決める（今あるIDの最大値+1）
 // ※ 授業のスライドの「配列の長さ+1」だと，削除したあとにIDが重複するため
 function nextId( list ) {
@@ -70,27 +78,24 @@ app.get("/chikoku/create", (req, res) => {
 
 // Edit（編集フォームの表示）
 app.get("/chikoku/edit/:number", (req, res) => {
-  const number = req.params.number;
-  const detail = chikoku[ number ];
-  if( detail == undefined ) return notFound( res, '/chikoku' );
-  res.render('chikoku_edit', { id: number, data: detail });
+  const number = parseIndex( req.params.number, chikoku );
+  if( number === null ) return notFound( res, '/chikoku' );
+  res.render('chikoku_edit', { id: number, data: chikoku[ number ] });
 });
 
 // Delete（削除の確認ページの表示）
 app.get("/chikoku/delete/:number", (req, res) => {
-  const number = req.params.number;
-  const detail = chikoku[ number ];
-  if( detail == undefined ) return notFound( res, '/chikoku' );
-  res.render('chikoku_delete', { id: number, data: detail });
+  const number = parseIndex( req.params.number, chikoku );
+  if( number === null ) return notFound( res, '/chikoku' );
+  res.render('chikoku_delete', { id: number, data: chikoku[ number ] });
 });
 
 // Read（詳細表示）
 app.get("/chikoku/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
-  const number = req.params.number;
-  const detail = chikoku[ number ];
-  if( detail == undefined ) return notFound( res, '/chikoku' );
-  res.render('chikoku_detail', { id: number, data: detail });
+  const number = parseIndex( req.params.number, chikoku );
+  if( number === null ) return notFound( res, '/chikoku' );
+  res.render('chikoku_detail', { id: number, data: chikoku[ number ] });
 });
 
 // Create（新規登録の処理）
@@ -112,8 +117,8 @@ app.post("/chikoku", (req, res) => {
 // Update（更新の処理）
 app.post("/chikoku/update/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
-  const number = req.params.number;
-  if( chikoku[ number ] == undefined ) return notFound( res, '/chikoku' );
+  const number = parseIndex( req.params.number, chikoku );
+  if( number === null ) return notFound( res, '/chikoku' );
   chikoku[number].name = req.body.name;
   chikoku[number].date = req.body.date;
   chikoku[number].subject = req.body.subject;
@@ -126,8 +131,8 @@ app.post("/chikoku/update/:number", (req, res) => {
 // Delete（削除の処理）
 app.post("/chikoku/delete/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
-  const number = req.params.number;
-  if( chikoku[ number ] == undefined ) return notFound( res, '/chikoku' );
+  const number = parseIndex( req.params.number, chikoku );
+  if( number === null ) return notFound( res, '/chikoku' );
   chikoku.splice( number, 1 );
   res.redirect('/chikoku');
 });
@@ -177,27 +182,24 @@ app.get("/perm/create", (req, res) => {
 
 // Edit（編集フォームの表示）
 app.get("/perm/edit/:number", (req, res) => {
-  const number = req.params.number;
-  const detail = perm[ number ];
-  if( detail == undefined ) return notFound( res, '/perm' );
-  res.render('perm_edit', { id: number, data: detail });
+  const number = parseIndex( req.params.number, perm );
+  if( number === null ) return notFound( res, '/perm' );
+  res.render('perm_edit', { id: number, data: perm[ number ] });
 });
 
 // Delete（削除の確認ページの表示）
 app.get("/perm/delete/:number", (req, res) => {
-  const number = req.params.number;
-  const detail = perm[ number ];
-  if( detail == undefined ) return notFound( res, '/perm' );
-  res.render('perm_delete', { id: number, data: detail });
+  const number = parseIndex( req.params.number, perm );
+  if( number === null ) return notFound( res, '/perm' );
+  res.render('perm_delete', { id: number, data: perm[ number ] });
 });
 
 // Read（詳細表示）
 app.get("/perm/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
-  const number = req.params.number;
-  const detail = perm[ number ];
-  if( detail == undefined ) return notFound( res, '/perm' );
-  res.render('perm_detail', { id: number, data: detail });
+  const number = parseIndex( req.params.number, perm );
+  if( number === null ) return notFound( res, '/perm' );
+  res.render('perm_detail', { id: number, data: perm[ number ] });
 });
 
 // Create（新規登録の処理）
@@ -220,8 +222,8 @@ app.post("/perm", (req, res) => {
 // Update（更新の処理）
 app.post("/perm/update/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
-  const number = req.params.number;
-  if( perm[ number ] == undefined ) return notFound( res, '/perm' );
+  const number = parseIndex( req.params.number, perm );
+  if( number === null ) return notFound( res, '/perm' );
   perm[number].date = req.body.date;
   perm[number].salon = req.body.salon;
   perm[number].style = req.body.style;
@@ -235,8 +237,8 @@ app.post("/perm/update/:number", (req, res) => {
 // Delete（削除の処理）
 app.post("/perm/delete/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
-  const number = req.params.number;
-  if( perm[ number ] == undefined ) return notFound( res, '/perm' );
+  const number = parseIndex( req.params.number, perm );
+  if( number === null ) return notFound( res, '/perm' );
   perm.splice( number, 1 );
   res.redirect('/perm');
 });
@@ -264,27 +266,24 @@ app.get("/photo/create", (req, res) => {
 
 // Edit（編集フォームの表示）
 app.get("/photo/edit/:number", (req, res) => {
-  const number = req.params.number;
-  const detail = photo[ number ];
-  if( detail == undefined ) return notFound( res, '/photo' );
-  res.render('photo_edit', { id: number, data: detail });
+  const number = parseIndex( req.params.number, photo );
+  if( number === null ) return notFound( res, '/photo' );
+  res.render('photo_edit', { id: number, data: photo[ number ] });
 });
 
 // Delete（削除の確認ページの表示）
 app.get("/photo/delete/:number", (req, res) => {
-  const number = req.params.number;
-  const detail = photo[ number ];
-  if( detail == undefined ) return notFound( res, '/photo' );
-  res.render('photo_delete', { id: number, data: detail });
+  const number = parseIndex( req.params.number, photo );
+  if( number === null ) return notFound( res, '/photo' );
+  res.render('photo_delete', { id: number, data: photo[ number ] });
 });
 
 // Read（詳細表示）
 app.get("/photo/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
-  const number = req.params.number;
-  const detail = photo[ number ];
-  if( detail == undefined ) return notFound( res, '/photo' );
-  res.render('photo_detail', { id: number, data: detail });
+  const number = parseIndex( req.params.number, photo );
+  if( number === null ) return notFound( res, '/photo' );
+  res.render('photo_detail', { id: number, data: photo[ number ] });
 });
 
 // Create（新規登録の処理）
@@ -308,8 +307,8 @@ app.post("/photo", (req, res) => {
 // Update（更新の処理）
 app.post("/photo/update/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
-  const number = req.params.number;
-  if( photo[ number ] == undefined ) return notFound( res, '/photo' );
+  const number = parseIndex( req.params.number, photo );
+  if( number === null ) return notFound( res, '/photo' );
   photo[number].title = req.body.title;
   photo[number].place = req.body.place;
   photo[number].date = req.body.date;
@@ -324,8 +323,8 @@ app.post("/photo/update/:number", (req, res) => {
 // Delete（削除の処理）
 app.post("/photo/delete/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
-  const number = req.params.number;
-  if( photo[ number ] == undefined ) return notFound( res, '/photo' );
+  const number = parseIndex( req.params.number, photo );
+  if( number === null ) return notFound( res, '/photo' );
   photo.splice( number, 1 );
   res.redirect('/photo');
 });
