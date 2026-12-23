@@ -14,6 +14,7 @@
     <tr><td>撮った日</td><td><%= data.date %></td></tr>
   </table>
   <form action="/photo/delete/<%= id %>" method="POST">
+    <input type="hidden" name="record_id" value="<%= data.id %>">
     <input type="submit" value="削除する" class="danger">
   </form>
   <a href="/photo/<%= id %>">削除しないで戻る</a>

@@ -8,6 +8,7 @@
 <body>
   <h2><%= data.name %>の遅刻（<%= data.date %>）の編集</h2>
   <form action="/chikoku/update/<%= id %>" method="POST">
+    <input type="hidden" name="record_id" value="<%= data.id %>">
     <table>
       <tr><th>項目</th><th>データ</th></tr>
       <tr><td>ID</td><td><%= data.id %></td></tr>

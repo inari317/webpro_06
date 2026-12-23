@@ -11,7 +11,7 @@
 | プログラム | `report.js`（Node.js + Express + EJS） |
 | リソース名の先頭 | `/chikoku` |
 | データの置き場所 | `report.js` 内の配列 `chikoku` |
-| テンプレート | `views/chikoku.ejs`，`views/chikoku_detail.ejs`，`views/chikoku_edit.ejs`，`views/chikoku_delete.ejs`，`views/notfound.ejs` |
+| テンプレート | `views/chikoku.ejs`，`views/chikoku_detail.ejs`，`views/chikoku_edit.ejs`，`views/chikoku_delete.ejs`，`views/notfound.ejs`，`views/error.ejs` |
 | 静的ファイル | `public/chikoku_new.html`，`public/report.css` |
 
 ## 2. データ構造
@@ -56,20 +56,23 @@
 | 削除（処理） | POST | `/chikoku/delete/:number` | 配列から取り除く | 一覧へリダイレクト |
 
 - `:number` に存在しない番号や数字以外が来たときは，ステータス 404 で `notfound.ejs`（「見つかりませんでした」と一覧へのリンク）を表示する．
+- POST 時の入力値が不正（必須項目の欠損，実在しない日付，1未満または整数でない分数など）なときは，ステータス 400 で `error.ejs` を表示して保存しない．
+- 更新・削除時に送信された `record_id` が現在の `chikoku[number].id` と一致しないとき（別タブでの削除などによる番号ずれ）は，ステータス 409 で `error.ejs` を表示して更新・削除しない．
 - `/chikoku/create`，`/chikoku/edit/:number`，`/chikoku/delete/:number` は `/chikoku/:number` より**前**に書く．後に書くと `create` が `:number` として扱われてしまう．
 - 登録・更新・削除のあとは `res.redirect` で別のページに移す．こうするとブラウザの再読み込みで同じ登録がもう一度送られることがない．
 
 ### パラメータ（リクエストボディ）
 
-新規登録（POST `/chikoku`）と更新（POST `/chikoku/update/:number`）で受け取る．`req.body` で読む．
+新規登録（POST `/chikoku`）と更新（POST `/chikoku/update/:number`），削除（POST `/chikoku/delete/:number`）で受け取る．`req.body` で読む．
 
-| パラメータ名 | フォームの部品 | 必須 | サーバでの変換 |
+| パラメータ名 | フォームの部品 | 必須 | サーバでの検証・変換 |
 |---|---|---|---|
-| name | text | ○ | そのまま |
-| date | date | ○ | そのまま（`YYYY-MM-DD`） |
-| subject | text | ○ | そのまま |
-| minutes | number（1以上） | ○ | `Number()` で数値にする |
-| excuse | text | | そのまま |
+| name | text | ○ | 空文字・空白のみを拒否 |
+| date | date | ○ | 実在する `YYYY-MM-DD` 形式か検証 |
+| subject | text | ○ | 空文字・空白のみを拒否 |
+| minutes | number（1以上） | ○ | 1以上の10進整数か検証し `Number()` で数値にする |
+| excuse | text | | 文字列として受け取る（未送信時は空文字） |
+| record_id | hidden | 更新・削除時のみ○ | 10進整数か検証し，対象の `id` と一致するか確認 |
 
 ## 4. ページ遷移
 
@@ -100,8 +103,8 @@ stateDiagram-v2
 ## 5. リソースごとの機能の詳細
 
 ### GET /chikoku（一覧）
-1. `chikoku` を先頭から見て，名前ごとに回数と合計分数を足していく（オブジェクト `total` に名前をキーとして入れる）．
-2. `Object.values(total)` で配列にし，合計分数の多い順に `sort` する．
+1. `chikoku` を先頭から見て，名前ごとに回数と合計分数を足していく（`constructor` や `toString` などの継承プロパティと衝突しないよう，`Map` の `total` に名前をキーとして入れる）．
+2. `Array.from(total.values())` で配列にし，合計分数の多い順に `sort` する．
 3. `chikoku.ejs` に `data`（記録そのまま）と `ranking` を渡す．
 4. 記録の一覧は登録した順に表示し，名前のリンク先は配列の番号 `/chikoku/番号` にする．
 
@@ -109,13 +112,13 @@ stateDiagram-v2
 `chikoku[number]` を `chikoku_detail.ejs` に渡す．編集・削除のリンクを作るため，番号も `id` という名前で渡す．
 
 ### POST /chikoku（新規登録）
-`req.body` から値を取り出し，`id` を `nextId(chikoku)` で決めて `push` する．`minutes` は `Number()` で数値にする．
+`req.body` をサーバ側で検証（必須項目・日付形式・1以上の整数）し，問題なければ `id` を `nextId(chikoku)` で決めて `push` する．不正な入力は 400 を返す．
 
 ### GET /chikoku/edit/:number と POST /chikoku/update/:number（編集）
-編集フォームには今の値を `value` に入れておく．保存すると `id` 以外の項目を書き換え，詳細ページに戻す．
+編集フォームには今の値を `value` に，対象記録の ID を隠し項目 `record_id` に入れておく．保存時は `record_id` の一致確認（不一致なら 409）と入力検証（不正なら 400）を行ったうえで `id` 以外の項目を書き換え，詳細ページに戻す．
 
 ### GET /chikoku/delete/:number と POST /chikoku/delete/:number（削除）
-GET では消す記録を見せて確認するだけで，データは消さない．POST が来たら `splice(number, 1)` で取り除く．
+GET では消す記録を見せて確認するだけで，データは消さない．削除フォームにも隠し項目 `record_id` を入れておき，POST が来たら `record_id` の一致を確認してから `splice(number, 1)` で取り除く．
 
 ## 6. 授業で扱った京葉線アプリ（keiyo2）との違いと理由
 
@@ -134,7 +137,11 @@ GET では消す記録を見せて確認するだけで，データは消さな�
 | 技術 | 概要 | 採用理由 |
 |---|---|---|
 | CSS（`public/report.css`） | ページの見た目（表の線や色）を指定する | 表を読みやすくするため．授業で使ってよいと説明があった |
-| `res.status(404)` | レスポンスのステータスコードを指定する（Express の機能） | 存在しない番号のとき，プログラムが止まらずに「見つからない」ことを正しく返すため |
+| `res.status(404)`・`400`・`409` | レスポンスのステータスコードを指定する（Express の機能） | 存在しない番号（404），不正な入力（400），対象記録の不一致（409）のときにプログラムが止まらず正しくエラーを返すため |
+| 正規表現（`RegExp.prototype.test`） | 文字列が特定の書式（10進整数や `YYYY-MM-DD` の日付など）に一致するか判定する JavaScript の機能 | `parseIndex` による URL 番号検証やサーバ側での数値・日付の入力検証で，不正な文字列や `NaN` が混入するのを防ぐため |
+| `Number.isSafeInteger` | 数値が安全な整数かどうかを判定する JavaScript の機能 | `parseIndex` の添字や遅れた時間・記録 ID が `NaN` や範囲外の数値でないことを確かめるため |
+| `Date.UTC` | 年・月・日から UTC 日時オブジェクトを作る JavaScript の機能 | サーバ側で受け取った日付文字列がカレンダー上実在する日付（`2026-02-30` などでないこと）か確かめるため |
+| `Map` と `Array.from` | キーと値の組を安全に管理するデータ構造（`Map`）と，反復可能オブジェクトを配列に変換する JavaScript の機能 | 通常オブジェクトで集計すると `constructor` や `toString` などの継承プロパティと衝突してランキングから漏れるため，任意の名前を安全に集計して配列化するため |
 | `Array.prototype.sort` と比較関数 | 配列を指定した順に並べ替える JavaScript の機能 | ランキングを合計分数の多い順に並べるため |
-| `Object.values` | オブジェクトの値だけを配列にする JavaScript の機能 | 名前ごとに集計した結果を表にするため |
+| `<input type="hidden">` | 画面には表示せずフォーム送信時に値を送る HTML の部品 | 更新・削除時に対象記録の ID（`record_id`）を送り，別タブでの削除などによる番号ずれで別の記録を誤更新・誤削除するのを防ぐため |
 | `<input type="date">`，`required`，`min` | 日付の入力欄と，未入力・範囲外を送れなくする HTML の機能 | 日付の書き方をそろえ，空の記録や0分以下の遅刻を登録させないため |

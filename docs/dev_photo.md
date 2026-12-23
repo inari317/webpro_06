@@ -11,7 +11,7 @@
 | プログラム | `report.js`（Node.js + Express + EJS） |
 | リソース名の先頭 | `/photo` |
 | データの置き場所 | `report.js` 内の配列 `photo` |
-| テンプレート | `views/photo.ejs`，`views/photo_detail.ejs`，`views/photo_edit.ejs`，`views/photo_delete.ejs`，`views/notfound.ejs` |
+| テンプレート | `views/photo.ejs`，`views/photo_detail.ejs`，`views/photo_edit.ejs`，`views/photo_delete.ejs`，`views/notfound.ejs`，`views/error.ejs` |
 | 静的ファイル | `public/photo_new.html`，`public/report.css` |
 
 ## 2. データ構造
@@ -47,19 +47,22 @@
 | 削除（処理） | POST | `/photo/delete/:number` | 配列から取り除く | 一覧へリダイレクト |
 
 - 存在しない番号や数字以外が来たときは，ステータス 404 で `notfound.ejs` を表示する．
+- POST 時の入力値が不正（必須項目の欠損，実在しない日付，範囲外の F 値・ISO 感度など）なときは，ステータス 400 で `error.ejs` を表示して保存しない．
+- 更新・削除時に送信された `record_id` が現在の `photo[number].id` と一致しないとき（別タブでの削除などによる番号ずれ）は，ステータス 409 で `error.ejs` を表示して更新・削除しない．
 - `/photo/create`，`/photo/edit/:number`，`/photo/delete/:number` は `/photo/:number` より**前**に書く．
 
 ### パラメータ（リクエストボディ）
 
-| パラメータ名 | フォームの部品 | 必須 | サーバでの変換 |
+| パラメータ名 | フォームの部品 | 必須 | サーバでの検証・変換 |
 |---|---|---|---|
-| title | text | ○ | そのまま |
-| place | text | ○ | そのまま |
-| date | date | ○ | そのまま |
-| fvalue | number（0.1刻み，0.7以上） | ○ | `Number()` |
-| shutter | text | ○ | そのまま |
-| iso | number（50以上） | ○ | `Number()` |
-| comment | textarea | | そのまま |
+| title | text | ○ | 空文字・空白のみを拒否 |
+| place | text | ○ | 空文字・空白のみを拒否 |
+| date | date | ○ | 実在する `YYYY-MM-DD` 形式か検証 |
+| fvalue | number（0.1刻み，0.7以上） | ○ | 0.7以上の有限な数値か検証し `Number()` |
+| shutter | text | ○ | 空文字・空白のみを拒否 |
+| iso | number（50以上） | ○ | 50以上の10進整数か検証し `Number()` |
+| comment | textarea | | 文字列として受け取る（未送信時は空文字） |
+| record_id | hidden | 更新・削除時のみ○ | 10進整数か検証し，対象の `id` と一致するか確認 |
 
 ## 4. ページ遷移
 
@@ -96,13 +99,13 @@ stateDiagram-v2
 `photo[number]` を `photo_detail.ejs` に渡す．F値は「F2.8」，シャッタースピードは「1/125秒」，ISO は「ISO 800」の形で表示する．
 
 ### POST /photo（新規登録）
-`req.body` から値を取り出し，`fvalue` と `iso` は `Number()` で数値にして `push` する．
+`req.body` をサーバ側で検証（必須項目・日付形式・0.7以上の F 値・50以上の整数の ISO 感度）し，問題なければ `push` する．不正な入力は 400 を返す．
 
 ### GET /photo/edit/:number と POST /photo/update/:number（編集）
-コメントは長くなることがあるので `textarea` にしている．保存すると詳細ページに戻す．
+コメントは長くなることがあるので `textarea` にしている．保存時は隠し項目 `record_id` の一致確認（不一致なら 409）と入力検証（不正なら 400）を行ってから更新し，詳細ページに戻す．
 
 ### GET /photo/delete/:number と POST /photo/delete/:number（削除）
-GET では確認ページを見せるだけ．POST で `splice(number, 1)` する．
+GET では確認ページを見せるだけ．POST で `record_id` の一致を確認してから `splice(number, 1)` する．
 
 ## 6. 授業で扱った京葉線アプリ（keiyo2）との違いと理由
 
@@ -118,6 +121,10 @@ GET では確認ページを見せるだけ．POST で `splice(number, 1)` す�
 | 技術 | 概要 | 採用理由 |
 |---|---|---|
 | CSS（`public/report.css`） | ページの見た目を指定する | 表を読みやすくするため |
-| `res.status(404)` | ステータスコードを指定する | 存在しない番号のとき「見つからない」ことを正しく返すため |
+| `res.status(404)`・`400`・`409` | ステータスコードを指定する（Express の機能） | 存在しない番号（404），不正な入力（400），対象記録の不一致（409）を正しく返すため |
+| 正規表現（`RegExp.prototype.test`） | 文字列が特定の書式（10進整数・小数・`YYYY-MM-DD` の日付など）に一致するか判定する JavaScript の機能 | `parseIndex` による URL 番号検証やサーバ側での数値・日付の入力検証で，不正な文字列や `NaN` が混入するのを防ぐため |
+| `Number.isSafeInteger`・`Number.isFinite` | 数値が安全な整数または有限な数値かどうかを判定する JavaScript の機能 | `parseIndex` の添字や ISO 感度・記録 ID・小数の F 値が `NaN` や範囲外の数値でないことを確かめるため |
+| `Date.UTC` | 年・月・日から UTC 日時オブジェクトを作る JavaScript の機能 | サーバ側で受け取った日付文字列がカレンダー上実在する日付か確かめるため |
+| `<input type="hidden">` | 画面には表示せずフォーム送信時に値を送る HTML の部品 | 更新・削除時に対象記録の ID（`record_id`）を送り，別タブでの削除などによる番号ずれで別の記録を誤更新・誤削除するのを防ぐため |
 | `<textarea>` | 複数行の文字を入力できる HTML の部品 | 撮影の反省など長めのコメントを書くため |
 | `<input type="date">`，`required`，`min`，`step` | 日付入力欄と，入力のチェックをする HTML の機能 | F値を小数（0.1刻み）で入れられるようにし，空の項目を登録させないため |

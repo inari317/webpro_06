@@ -15,6 +15,7 @@
     <tr><td>遅れた時間</td><td><%= data.minutes %>分</td></tr>
   </table>
   <form action="/chikoku/delete/<%= id %>" method="POST">
+    <input type="hidden" name="record_id" value="<%= data.id %>">
     <input type="submit" value="削除する" class="danger">
   </form>
   <a href="/chikoku/<%= id %>">削除しないで戻る</a>

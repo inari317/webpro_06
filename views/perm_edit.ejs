@@ -8,6 +8,7 @@
 <body>
   <h2><%= data.date %>のパーマの編集</h2>
   <form action="/perm/update/<%= id %>" method="POST">
+    <input type="hidden" name="record_id" value="<%= data.id %>">
     <table>
       <tr><th>項目</th><th>データ</th></tr>
       <tr><td>ID</td><td><%= data.id %></td></tr>

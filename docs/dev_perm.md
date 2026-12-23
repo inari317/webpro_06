@@ -11,7 +11,7 @@
 | プログラム | `report.js`（Node.js + Express + EJS） |
 | リソース名の先頭 | `/perm` |
 | データの置き場所 | `report.js` 内の配列 `perm` |
-| テンプレート | `views/perm.ejs`，`views/perm_detail.ejs`，`views/perm_edit.ejs`，`views/perm_delete.ejs`，`views/notfound.ejs` |
+| テンプレート | `views/perm.ejs`，`views/perm_detail.ejs`，`views/perm_edit.ejs`，`views/perm_delete.ejs`，`views/notfound.ejs`，`views/error.ejs` |
 | 静的ファイル | `public/perm_new.html`，`public/report.css` |
 
 ## 2. データ構造
@@ -46,18 +46,21 @@
 | 削除（処理） | POST | `/perm/delete/:number` | 配列から取り除く | 一覧へリダイレクト |
 
 - 存在しない番号や数字以外が来たときは，ステータス 404 で `notfound.ejs` を表示する．
+- POST 時の入力値が不正（必須項目の欠損，実在しない日付，範囲外の数値など）なときは，ステータス 400 で `error.ejs` を表示して保存しない．
+- 更新・削除時に送信された `record_id` が現在の `perm[number].id` と一致しないとき（別タブでの削除などによる番号ずれ）は，ステータス 409 で `error.ejs` を表示して更新・削除しない．
 - `/perm/create`，`/perm/edit/:number`，`/perm/delete/:number` は `/perm/:number` より**前**に書く．
 
 ### パラメータ（リクエストボディ）
 
-| パラメータ名 | フォームの部品 | 必須 | サーバでの変換 |
+| パラメータ名 | フォームの部品 | 必須 | サーバでの検証・変換 |
 |---|---|---|---|
-| date | date | ○ | そのまま |
-| salon | text | ○ | そのまま |
-| style | text | ○ | そのまま |
-| price | number（0以上） | ○ | `Number()` |
-| days | number（0以上，初期値0） | | `Number()`（空欄は 0 になる） |
-| rating | number（1〜5） | ○ | `Number()` |
+| date | date | ○ | 実在する `YYYY-MM-DD` 形式か検証 |
+| salon | text | ○ | 空文字・空白のみを拒否 |
+| style | text | ○ | 空文字・空白のみを拒否 |
+| price | number（0以上） | ○ | 0以上の10進整数か検証し `Number()` |
+| days | number（0以上，初期値0） | | 空欄・未送信は 0，それ以外は0以上の10進整数か検証し `Number()` |
+| rating | number（1〜5） | ○ | 1〜5の10進整数か検証し `Number()` |
+| record_id | hidden | 更新・削除時のみ○ | 10進整数か検証し，対象の `id` と一致するか確認 |
 
 ## 4. ページ遷移
 
@@ -97,13 +100,13 @@ stateDiagram-v2
 `perm[number]` を `perm_detail.ejs` に渡す．`days` が 0 なら「まだ分からない」と表示する．
 
 ### POST /perm（新規登録）
-`req.body` から値を取り出し，数値の項目（price，days，rating）は `Number()` で変換して `push` する．
+`req.body` をサーバ側で検証（必須項目・日付形式・各数値の範囲）し，問題なければ `push` する．不正な入力は 400 を返す．
 
 ### GET /perm/edit/:number と POST /perm/update/:number（編集）
-もった日数はかけた直後には分からないので，あとから編集で入れる使い方を想定している．保存すると詳細ページに戻す．
+もった日数はかけた直後には分からないので，あとから編集で入れる使い方を想定している．保存時は隠し項目 `record_id` の一致確認（不一致なら 409）と入力検証（不正なら 400）を行ってから更新し，詳細ページに戻す．
 
 ### GET /perm/delete/:number と POST /perm/delete/:number（削除）
-GET では確認ページを見せるだけ．POST で `splice(number, 1)` する．
+GET では確認ページを見せるだけ．POST で `record_id` の一致を確認してから `splice(number, 1)` する．
 
 ## 6. 授業で扱った京葉線アプリ（keiyo2）との違いと理由
 
@@ -120,7 +123,11 @@ GET では確認ページを見せるだけ．POST で `splice(number, 1)` す�
 | 技術 | 概要 | 採用理由 |
 |---|---|---|
 | CSS（`public/report.css`） | ページの見た目を指定する | 表を読みやすくするため |
-| `res.status(404)` | ステータスコードを指定する | 存在しない番号のとき「見つからない」ことを正しく返すため |
+| `res.status(404)`・`400`・`409` | ステータスコードを指定する（Express の機能） | 存在しない番号（404），不正な入力（400），対象記録の不一致（409）を正しく返すため |
+| 正規表現（`RegExp.prototype.test`） | 文字列が特定の書式（10進整数や `YYYY-MM-DD` の日付など）に一致するか判定する JavaScript の機能 | `parseIndex` による URL 番号検証やサーバ側での数値・日付の入力検証で，不正な文字列や `NaN` が混入するのを防ぐため |
+| `Number.isSafeInteger` | 数値が安全な整数かどうかを判定する JavaScript の機能 | `parseIndex` の添字や料金・日数・満足度・記録 ID が `NaN` や範囲外の数値でないことを確かめるため |
+| `Date.UTC` | 年・月・日から UTC 日時オブジェクトを作る JavaScript の機能 | サーバ側で受け取った日付文字列がカレンダー上実在する日付か確かめるため |
 | `Array.prototype.sort` と比較関数 | 配列を指定した順に並べ替える | かけた日の新しい順に並べるため |
 | `Math.round` | 四捨五入して整数にする | 平均日数を見やすくするため |
+| `<input type="hidden">` | 画面には表示せずフォーム送信時に値を送る HTML の部品 | 更新・削除時に対象記録の ID（`record_id`）を送り，別タブでの削除などによる番号ずれで別の記録を誤更新・誤削除するのを防ぐため |
 | `<input type="date">`，`required`，`min`，`max` | 日付入力欄と，入力のチェックをする HTML の機能 | 満足度を1〜5の範囲に限るなど，おかしな値を登録させないため |

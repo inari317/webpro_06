@@ -23,12 +23,115 @@ function notFound( res, back ) {
   res.status(404).render('notfound', { back: back });
 }
 
+// 入力エラー（400）や対象記録の不一致（409）のときに使う
+function renderError( res, status, title, message, back ) {
+  res.status(status).render('error', {
+    title: title,
+    heading: title,
+    message: message,
+    back: back
+  });
+}
+
 // URLの番号パラメータが配列の有効な添字（0以上の10進整数かつ範囲内）か確かめる
 function parseIndex( value, list ) {
   if( typeof value !== "string" || !/^\d+$/.test( value ) ) return null;
   const index = Number( value );
   if( !Number.isSafeInteger( index ) || index < 0 || index >= list.length ) return null;
   return index;
+}
+
+// 必須の文字列項目が空でないか確かめる
+function parseRequiredText( value ) {
+  if( typeof value !== "string" || value.trim() === "" ) return null;
+  return value;
+}
+
+// 任意の文字列項目を確かめる（未送信は空文字として扱う）
+function parseOptionalText( value ) {
+  if( value === undefined ) return "";
+  if( typeof value !== "string" ) return null;
+  return value;
+}
+
+// 日付文字列が実在する YYYY-MM-DD 形式か確かめる
+function parseDateString( value ) {
+  if( typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test( value ) ) return null;
+  const parts = value.split("-");
+  const year = Number( parts[0] );
+  const month = Number( parts[1] );
+  const day = Number( parts[2] );
+  const dt = new Date( Date.UTC( year, month - 1, day ) );
+  if( dt.getUTCFullYear() !== year || dt.getUTCMonth() !== month - 1 || dt.getUTCDate() !== day ) {
+    return null;
+  }
+  return value;
+}
+
+// 文字列が範囲内の10進整数か確かめて数値に変換する
+function parseIntegerInRange( value, min, max ) {
+  if( typeof value !== "string" || !/^\d+$/.test( value ) ) return null;
+  const num = Number( value );
+  if( !Number.isSafeInteger( num ) || num < min ) return null;
+  if( max !== undefined && num > max ) return null;
+  return num;
+}
+
+// 文字列が指定値以上の有限な小数（整数含む）か確かめて数値に変換する
+function parseDecimalMin( value, min ) {
+  if( typeof value !== "string" || !/^\d+(?:\.\d+)?$/.test( value ) ) return null;
+  const num = Number( value );
+  if( !Number.isFinite( num ) || num < min ) return null;
+  return num;
+}
+
+// 更新・削除時に対象の記録が入れ替わっていないか（別タブ削除による添字ずれ）をIDで確かめる
+function isMatchingRecord( row, rawId ) {
+  if( typeof rawId !== "string" || !/^\d+$/.test( rawId ) ) return false;
+  const expectedId = Number( rawId );
+  return Number.isSafeInteger( expectedId ) && row.id === expectedId;
+}
+
+function validateChikokuBody( body ) {
+  const b = body || {};
+  const name = parseRequiredText( b.name );
+  const date = parseDateString( b.date );
+  const subject = parseRequiredText( b.subject );
+  const minutes = parseIntegerInRange( b.minutes, 1 );
+  const excuse = parseOptionalText( b.excuse );
+  if( name === null || date === null || subject === null || minutes === null || excuse === null ) {
+    return null;
+  }
+  return { name: name, date: date, subject: subject, minutes: minutes, excuse: excuse };
+}
+
+function validatePermBody( body ) {
+  const b = body || {};
+  const date = parseDateString( b.date );
+  const salon = parseRequiredText( b.salon );
+  const style = parseRequiredText( b.style );
+  const price = parseIntegerInRange( b.price, 0 );
+  const days = ( b.days === undefined || b.days === "" ) ? 0 : parseIntegerInRange( b.days, 0 );
+  const rating = parseIntegerInRange( b.rating, 1, 5 );
+  if( date === null || salon === null || style === null || price === null || days === null || rating === null ) {
+    return null;
+  }
+  return { date: date, salon: salon, style: style, price: price, days: days, rating: rating };
+}
+
+function validatePhotoBody( body ) {
+  const b = body || {};
+  const title = parseRequiredText( b.title );
+  const place = parseRequiredText( b.place );
+  const date = parseDateString( b.date );
+  const fvalue = parseDecimalMin( b.fvalue, 0.7 );
+  const shutter = parseRequiredText( b.shutter );
+  const iso = parseIntegerInRange( b.iso, 50 );
+  const comment = parseOptionalText( b.comment );
+  if( title === null || place === null || date === null || fvalue === null || shutter === null || iso === null || comment === null ) {
+    return null;
+  }
+  return { title: title, place: place, date: date, fvalue: fvalue, shutter: shutter, iso: iso, comment: comment };
 }
 
 // 新しいIDを決める（今あるIDの最大値+1）
@@ -57,15 +160,17 @@ let chikoku = [
 app.get("/chikoku", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
   // 名前ごとに遅刻回数と合計分数を集計する
-  let total = {};
+  // 通常オブジェクト（{}）だと constructor や toString などの継承プロパティと衝突するため Map を使う
+  const total = new Map();
   for( let row of chikoku ) {
-    if( total[row.name] == undefined ) {
-      total[row.name] = { name: row.name, count: 0, minutes: 0 };
+    if( !total.has( row.name ) ) {
+      total.set( row.name, { name: row.name, count: 0, minutes: 0 } );
     }
-    total[row.name].count += 1;
-    total[row.name].minutes += row.minutes;
+    const entry = total.get( row.name );
+    entry.count += 1;
+    entry.minutes += row.minutes;
   }
-  let ranking = Object.values( total );
+  let ranking = Array.from( total.values() );
   // 合計分数が多い順に並べる
   ranking.sort( (a, b) => b.minutes - a.minutes );
   res.render('chikoku', { data: chikoku, ranking: ranking });
@@ -101,13 +206,17 @@ app.get("/chikoku/:number", (req, res) => {
 // Create（新規登録の処理）
 app.post("/chikoku", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
+  const validated = validateChikokuBody( req.body );
+  if( validated === null ) {
+    return renderError( res, 400, "入力内容に誤りがあります", "必須項目・日付・遅れた時間（1以上の整数）を正しく入力してください．", "/chikoku" );
+  }
   const newdata = {
     id: nextId( chikoku ),
-    name: req.body.name,
-    date: req.body.date,
-    subject: req.body.subject,
-    minutes: Number( req.body.minutes ),
-    excuse: req.body.excuse
+    name: validated.name,
+    date: validated.date,
+    subject: validated.subject,
+    minutes: validated.minutes,
+    excuse: validated.excuse
   };
   chikoku.push( newdata );
   console.log( chikoku );
@@ -119,11 +228,18 @@ app.post("/chikoku/update/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
   const number = parseIndex( req.params.number, chikoku );
   if( number === null ) return notFound( res, '/chikoku' );
-  chikoku[number].name = req.body.name;
-  chikoku[number].date = req.body.date;
-  chikoku[number].subject = req.body.subject;
-  chikoku[number].minutes = Number( req.body.minutes );
-  chikoku[number].excuse = req.body.excuse;
+  if( !isMatchingRecord( chikoku[number], req.body && req.body.record_id ) ) {
+    return renderError( res, 409, "更新できませんでした", "対象の記録がすでに変更または削除されています．一覧に戻って開き直してください．", "/chikoku" );
+  }
+  const validated = validateChikokuBody( req.body );
+  if( validated === null ) {
+    return renderError( res, 400, "入力内容に誤りがあります", "必須項目・日付・遅れた時間（1以上の整数）を正しく入力してください．", "/chikoku" );
+  }
+  chikoku[number].name = validated.name;
+  chikoku[number].date = validated.date;
+  chikoku[number].subject = validated.subject;
+  chikoku[number].minutes = validated.minutes;
+  chikoku[number].excuse = validated.excuse;
   console.log( chikoku );
   res.redirect('/chikoku/' + number);
 });
@@ -133,6 +249,9 @@ app.post("/chikoku/delete/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
   const number = parseIndex( req.params.number, chikoku );
   if( number === null ) return notFound( res, '/chikoku' );
+  if( !isMatchingRecord( chikoku[number], req.body && req.body.record_id ) ) {
+    return renderError( res, 409, "削除できませんでした", "対象の記録がすでに変更または削除されています．一覧に戻って開き直してください．", "/chikoku" );
+  }
   chikoku.splice( number, 1 );
   res.redirect('/chikoku');
 });
@@ -205,14 +324,18 @@ app.get("/perm/:number", (req, res) => {
 // Create（新規登録の処理）
 app.post("/perm", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
+  const validated = validatePermBody( req.body );
+  if( validated === null ) {
+    return renderError( res, 400, "入力内容に誤りがあります", "必須項目・日付・料金（0以上の整数）・もった日数（0以上の整数）・満足度（1〜5の整数）を正しく入力してください．", "/perm" );
+  }
   const newdata = {
     id: nextId( perm ),
-    date: req.body.date,
-    salon: req.body.salon,
-    style: req.body.style,
-    price: Number( req.body.price ),
-    days: Number( req.body.days ),     // 空欄のときは 0（まだ分からない）になる
-    rating: Number( req.body.rating )
+    date: validated.date,
+    salon: validated.salon,
+    style: validated.style,
+    price: validated.price,
+    days: validated.days,             // 空欄のときは 0（まだ分からない）になる
+    rating: validated.rating
   };
   perm.push( newdata );
   console.log( perm );
@@ -224,12 +347,19 @@ app.post("/perm/update/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
   const number = parseIndex( req.params.number, perm );
   if( number === null ) return notFound( res, '/perm' );
-  perm[number].date = req.body.date;
-  perm[number].salon = req.body.salon;
-  perm[number].style = req.body.style;
-  perm[number].price = Number( req.body.price );
-  perm[number].days = Number( req.body.days );
-  perm[number].rating = Number( req.body.rating );
+  if( !isMatchingRecord( perm[number], req.body && req.body.record_id ) ) {
+    return renderError( res, 409, "更新できませんでした", "対象の記録がすでに変更または削除されています．一覧に戻って開き直してください．", "/perm" );
+  }
+  const validated = validatePermBody( req.body );
+  if( validated === null ) {
+    return renderError( res, 400, "入力内容に誤りがあります", "必須項目・日付・料金（0以上の整数）・もった日数（0以上の整数）・満足度（1〜5の整数）を正しく入力してください．", "/perm" );
+  }
+  perm[number].date = validated.date;
+  perm[number].salon = validated.salon;
+  perm[number].style = validated.style;
+  perm[number].price = validated.price;
+  perm[number].days = validated.days;
+  perm[number].rating = validated.rating;
   console.log( perm );
   res.redirect('/perm/' + number);
 });
@@ -239,6 +369,9 @@ app.post("/perm/delete/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
   const number = parseIndex( req.params.number, perm );
   if( number === null ) return notFound( res, '/perm' );
+  if( !isMatchingRecord( perm[number], req.body && req.body.record_id ) ) {
+    return renderError( res, 409, "削除できませんでした", "対象の記録がすでに変更または削除されています．一覧に戻って開き直してください．", "/perm" );
+  }
   perm.splice( number, 1 );
   res.redirect('/perm');
 });
@@ -289,15 +422,19 @@ app.get("/photo/:number", (req, res) => {
 // Create（新規登録の処理）
 app.post("/photo", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
+  const validated = validatePhotoBody( req.body );
+  if( validated === null ) {
+    return renderError( res, 400, "入力内容に誤りがあります", "必須項目・日付・F値（0.7以上の数値）・ISO感度（50以上の整数）を正しく入力してください．", "/photo" );
+  }
   const newdata = {
     id: nextId( photo ),
-    title: req.body.title,
-    place: req.body.place,
-    date: req.body.date,
-    fvalue: Number( req.body.fvalue ),
-    shutter: req.body.shutter,
-    iso: Number( req.body.iso ),
-    comment: req.body.comment
+    title: validated.title,
+    place: validated.place,
+    date: validated.date,
+    fvalue: validated.fvalue,
+    shutter: validated.shutter,
+    iso: validated.iso,
+    comment: validated.comment
   };
   photo.push( newdata );
   console.log( photo );
@@ -309,13 +446,20 @@ app.post("/photo/update/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
   const number = parseIndex( req.params.number, photo );
   if( number === null ) return notFound( res, '/photo' );
-  photo[number].title = req.body.title;
-  photo[number].place = req.body.place;
-  photo[number].date = req.body.date;
-  photo[number].fvalue = Number( req.body.fvalue );
-  photo[number].shutter = req.body.shutter;
-  photo[number].iso = Number( req.body.iso );
-  photo[number].comment = req.body.comment;
+  if( !isMatchingRecord( photo[number], req.body && req.body.record_id ) ) {
+    return renderError( res, 409, "更新できませんでした", "対象の記録がすでに変更または削除されています．一覧に戻って開き直してください．", "/photo" );
+  }
+  const validated = validatePhotoBody( req.body );
+  if( validated === null ) {
+    return renderError( res, 400, "入力内容に誤りがあります", "必須項目・日付・F値（0.7以上の数値）・ISO感度（50以上の整数）を正しく入力してください．", "/photo" );
+  }
+  photo[number].title = validated.title;
+  photo[number].place = validated.place;
+  photo[number].date = validated.date;
+  photo[number].fvalue = validated.fvalue;
+  photo[number].shutter = validated.shutter;
+  photo[number].iso = validated.iso;
+  photo[number].comment = validated.comment;
   console.log( photo );
   res.redirect('/photo/' + number);
 });
@@ -325,6 +469,9 @@ app.post("/photo/delete/:number", (req, res) => {
   // 本来ならここにDBとのやり取りが入る
   const number = parseIndex( req.params.number, photo );
   if( number === null ) return notFound( res, '/photo' );
+  if( !isMatchingRecord( photo[number], req.body && req.body.record_id ) ) {
+    return renderError( res, 409, "削除できませんでした", "対象の記録がすでに変更または削除されています．一覧に戻って開き直してください．", "/photo" );
+  }
   photo.splice( number, 1 );
   res.redirect('/photo');
 });
